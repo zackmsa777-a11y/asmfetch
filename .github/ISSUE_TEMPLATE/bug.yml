@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a problem with the standalone EXE or the PowerShell module.
+description: Report a problem with the Linux or Windows CLI or the PowerShell module.
 labels: [bug]
 body:
   - type: markdown
@@ -15,8 +15,8 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Windows version, shell and terminal
-      placeholder: Windows 11 x64, PowerShell 7, Windows Terminal
+      label: Operating system, architecture, shell and terminal
+      placeholder: Ubuntu 24.04, aarch64, Bash, GNOME Terminal
     validations:
       required: true
   - type: textarea
@@ -30,6 +30,6 @@ body:
     id: result
     attributes:
       label: What happened and what did you expect?
-      description: For an incorrect reading, include the value shown by Windows.
+      description: For an incorrect reading, include the value shown by your operating system.
     validations:
       required: true

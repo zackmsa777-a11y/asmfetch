@@ -2,6 +2,30 @@
 
 The two most useful timings answer different questions. For an occasional terminal command, measure the whole process. For a persistent PowerShell prompt, measure a call after the module is loaded.
 
+## Linux ARM64
+
+These measurements come from an Ubuntu ARM64 virtual machine with two available CPUs. Each row includes Python subprocess overhead, startup and exit. The harness sent stdout to `/dev/null`, warmed up each command five times, then rotated the command order over 200 rounds.
+
+| Command | Median | 95th percentile |
+| --- | ---: | ---: |
+| asmfetch 1.2.0, version only | 0.276 ms | 0.361 ms |
+| asmfetch 1.2.0, fast | 0.279 ms | 0.376 ms |
+| asmfetch 1.2.0, full | 0.308 ms | 0.378 ms |
+| Fastfetch 2.57.1, essential fields | 1.344 ms | 1.539 ms |
+
+The median for Fastfetch divided by the median for `asmfetch --fast` was **4.82×** on this VM. Both displayed identity, OS, kernel, uptime, CPU and memory. The formatting and CPU details differ. The comparison disabled Fastfetch configuration, color and logo, and selected `title:os:kernel:uptime:cpu:memory`. The full asmfetch row includes additional device and disk queries. Timings vary with hardware, kernel, system load and the fields selected.
+
+To reproduce this from the project root, put Fastfetch on your `PATH` or omit `--fastfetch` to measure asmfetch alone.
+
+```sh
+./linux/build.sh
+python3 tools/bench.py --fastfetch -n 200
+./linux/asmfetch --plain --bench
+./linux/asmfetch --plain --fast --bench
+```
+
+The last two commands isolate collection and formatting. The median of seven 512-report batches was **30.57 µs** for full and **16.01 µs** for fast. These internal measurements exclude launching a process and writing its output.
+
 ## One Windows x64 example
 
 A Windows 11 x64 laptop with six physical cores and twelve logical processors produced the following times. Each value is the median of 100 plain-text calls after 10 warmups, in milliseconds. The harness captured the output into a PowerShell variable and alternated the order each round.
@@ -20,7 +44,7 @@ Windows PowerShell 5.1 ran in a normal user session. PowerShell 7.7 ran in a san
 
 The module has an upfront cost. In this run, import took 9.14 ms in Windows PowerShell 5.1 and 4.94 ms in PowerShell 7.7. The first full call took another 4.32 ms and 4.70 ms respectively. Later calls avoid process startup while refreshing live usage. The forced-refresh row also reloads hardware identity and the drive handle.
 
-## Run the same checks
+## Reproduce the Windows measurements
 
 [Build the project](../CONTRIBUTING.md) and open a new 64-bit PowerShell session in its root.
 
@@ -33,7 +57,7 @@ The first script measures shell commands and direct methods. Use a new filename 
 
 The Python harness launches a fresh EXE for every sample with stdout sent to NUL. It also times `--version` to estimate startup overhead. The two scripts exercise different output paths, so expect different values.
 
-## Isolate collection and rendering
+## Isolate collection and rendering on Windows
 
 ```powershell
 .\asmfetch.exe --plain --bench

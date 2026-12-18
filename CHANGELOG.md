@@ -1,5 +1,12 @@
 # Release history
 
+## 1.2.0
+
+- Added standalone Linux executables for [x86-64](https://github.com/zackmsa777-a11y/asmfetch/releases/download/v1.2.0/asmfetch-linux-x86_64.tar.gz) and [ARM64](https://github.com/zackmsa777-a11y/asmfetch/releases/download/v1.2.0/asmfetch-linux-aarch64.tar.gz). Both use direct system calls and fit in 8 KiB each.
+- Added CPU affinity, root filesystem usage, live memory, optional device information and an adaptive penguin layout. Linux supports the same CLI flags as Windows.
+- Added native CI tests and archive checks for both Linux targets. The [benchmark harness](docs/benchmarks.md) now runs on either OS and optionally compares Fastfetch with equivalent core fields.
+- Kept the [Windows EXE](https://github.com/zackmsa777-a11y/asmfetch/releases/download/v1.2.0/asmfetch.exe) and [PowerShell bundle](https://github.com/zackmsa777-a11y/asmfetch/releases/download/v1.2.0/asmfetch-win64.zip) available in the same [release](https://github.com/zackmsa777-a11y/asmfetch/releases/tag/v1.2.0).
+
 ## 1.1.0
 
 The first public release includes the portable Windows x64 executable and an optional PowerShell module.

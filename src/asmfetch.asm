@@ -64,7 +64,7 @@ SAMPLES    EQU 512
 OUT_CHARS  EQU 8192
 
 .const
-versionText db 'asmfetch 1.1.0  /  Windows x64',13,10,0
+versionText db 'asmfetch 1.2.0  /  Windows x64',13,10,0
 ifndef INPROC
 optionTable db '--fast',0,F_FAST, '-f',0,F_FAST
             db '--plain',0,F_PLAIN, '-p',0,F_PLAIN
