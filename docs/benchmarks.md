@@ -1,0 +1,46 @@
+# Measuring asmfetch
+
+The two most useful timings answer different questions. For an occasional terminal command, measure the whole process. For a persistent PowerShell prompt, measure a call after the module is loaded.
+
+## One Windows x64 example
+
+A Windows 11 x64 laptop with six physical cores and twelve logical processors produced the following times. Each value is the median of 100 plain-text calls after 10 warmups, in milliseconds. The harness captured the output into a PowerShell variable and alternated the order each round.
+
+| Operation | Windows PowerShell 5.1 | PowerShell 7.7 |
+| --- | ---: | ---: |
+| Standalone EXE | 9.979 | 12.019 |
+| Standalone EXE, fast | 9.699 | 11.467 |
+| Loaded module | 0.185 | 0.129 |
+| Loaded module, fast | 0.164 | 0.118 |
+| Loaded module, forced refresh | 0.534 | 0.516 |
+| Direct full method | 0.043 | 0.050 |
+| Direct fast method | 0.016 | 0.031 |
+
+Windows PowerShell 5.1 ran in a normal user session. PowerShell 7.7 ran in a sandbox. Compare operations within each column. These measurements include command dispatch and string capture. They exclude shell startup and screen drawing.
+
+The module has an upfront cost. In this run, import took 9.14 ms in Windows PowerShell 5.1 and 4.94 ms in PowerShell 7.7. The first full call took another 4.32 ms and 4.70 ms respectively. Later calls avoid process startup while refreshing live usage. The forced-refresh row also reloads hardware identity and the drive handle.
+
+## Run the same checks
+
+[Build the project](../CONTRIBUTING.md) and open a new 64-bit PowerShell session in its root.
+
+```powershell
+.\tools\bench-shell.ps1 -Samples 100 -Csv .\results.csv
+python .\tools\bench.py -n 100
+```
+
+The first script measures shell commands and direct methods. Use a new filename for each run. You can add `-Baseline C:\path\to\asmfetch.exe` to include a previous build.
+
+The Python harness launches a fresh EXE for every sample with stdout sent to NUL. It also times `--version` to estimate startup overhead. The two scripts exercise different output paths, so expect different values.
+
+## Isolate collection and rendering
+
+```powershell
+.\asmfetch.exe --plain --bench
+.\asmfetch.exe --plain --fast --bench
+Import-Module .\AsmFetch.dll
+asmfetch -Plain -Bench
+asmfetch -Plain -Bench -Refresh
+```
+
+Each internal benchmark averages 512 reports after one warmup. The EXE runs the native collector and renderer. The module includes creation of the managed result string and follows its usual refresh policy. Neither timer includes printing, starting the program or invoking the command from the shell. Keep those differences in mind when comparing tools.

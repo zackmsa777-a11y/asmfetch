@@ -1,0 +1,23 @@
+asmfetch  |  Windows x64
+
+For a single report, double-click View.cmd or run .\asmfetch.exe in a terminal.
+Only asmfetch.exe is needed for standalone use.
+
+For repeated calls, open Ultra.cmd. It starts a Windows PowerShell session and
+loads the assembly engine. Type asmfetch in that session for another report.
+
+In an existing 64-bit PowerShell session, navigate to the extracted folder and run
+
+    Import-Module .\AsmFetch.dll
+    asmfetch
+    asmfetch -Fast
+    asmfetch -Refresh
+    asmfetch -Help
+
+Keep AsmFetchCore.dll next to AsmFetch.dll. No installer or profile edit is needed.
+The first line includes your user and computer names. Redact them before sharing.
+
+Source, benchmarks and support
+https://github.com/zackmsa777-a11y/asmfetch
+
+Licensed under Apache-2.0. See LICENSE and NOTICE.

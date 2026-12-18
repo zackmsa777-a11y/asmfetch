@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.asm text eol=crlf linguist-language=Assembly
+*.inc text eol=crlf linguist-language=Assembly
+*.cs text eol=crlf
+*.png binary
+*.svg text eol=lf

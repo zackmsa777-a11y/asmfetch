@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="88" viewBox="0 0 96 88" fill="none">
+  <title>asmfetch</title>
+  <defs>
+    <linearGradient id="ink" x1="20" y1="8" x2="74" y2="81" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#56dfc4"/>
+      <stop offset=".5" stop-color="#49aff7"/>
+      <stop offset="1" stop-color="#9982fc"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ink)" d="M3 76 41 10h15L18 76H3Zm26 0 32-55 32 55H76L61 49 45 76H29Z"/>
+  <path fill="url(#ink)" d="M53 76h16l-8-14z"/>
+</svg>

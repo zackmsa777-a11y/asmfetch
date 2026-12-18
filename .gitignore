@@ -1,0 +1,33 @@
+# Native and managed builds
+*.exe
+*.dll
+*.exp
+*.obj
+*.lib
+*.pdb
+*.ilk
+*.zip
+/dist/
+/build/
+/out/
+
+# Local measurements and environment
+*.csv
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Editors
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

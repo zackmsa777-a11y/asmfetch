@@ -1,0 +1,59 @@
+name: Windows x64
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and package
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Build x64 assembly and the PowerShell adapter
+        shell: cmd
+        run: src\build.cmd
+
+      - name: Check the CLI
+        run: python tools/check.py
+
+      - name: Check the native library and concurrent calls
+        run: python tools/check-session.py
+
+      - name: Check Windows PowerShell 5.1
+        shell: powershell
+        run: .\tools\check-shell.ps1
+
+      - name: Check PowerShell 7
+        shell: pwsh
+        run: .\tools\check-shell.ps1
+
+      - name: Package and verify checksums
+        run: .\tools\package.ps1
+
+      - name: Keep Windows binaries and checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asmfetch-win64
+          path: |
+            dist/asmfetch.exe
+            dist/asmfetch-win64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

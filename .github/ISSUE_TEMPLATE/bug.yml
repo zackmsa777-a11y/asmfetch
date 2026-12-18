@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a problem with the standalone EXE or the PowerShell module.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove your account and machine names from output before posting.
+  - type: input
+    id: version
+    attributes:
+      label: asmfetch version
+      description: Run asmfetch --version or asmfetch -Version.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows version, shell and terminal
+      placeholder: Windows 11 x64, PowerShell 7, Windows Terminal
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact invocation and any redirection or terminal width settings.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: For an incorrect reading, include the value shown by Windows.
+    validations:
+      required: true
