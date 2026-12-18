@@ -3,6 +3,9 @@
 *.ps1 text eol=crlf
 *.asm text eol=crlf linguist-language=Assembly
 *.inc text eol=crlf linguist-language=Assembly
+linux/*.inc text eol=lf linguist-language=Assembly
+linux/*.s text eol=lf linguist-language=Assembly
+*.sh text eol=lf
 *.cs text eol=crlf
 *.png binary
 *.svg text eol=lf

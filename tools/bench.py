@@ -3,26 +3,38 @@
 import argparse
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import time
 from pathlib import Path
 
-EXE = Path(__file__).resolve().parents[1] / "asmfetch.exe"
+ROOT = Path(__file__).resolve().parents[1]
+EXE = ROOT / ("asmfetch.exe" if os.name == "nt" else "linux/asmfetch")
 MODES = {"version": ["--version"], "fast": ["--fast"], "full": []}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-n", type=int, default=100, help="launches per mode")
+    parser.add_argument("--fastfetch", action="store_true",
+                        help="also measure Fastfetch with the essential fields")
     options = parser.parse_args()
     if options.n < 10:
         parser.error("use at least 10 launches per mode")
-    print(f"asmfetch.exe   {EXE.stat().st_size:,} bytes")
-    print("Fresh process, stdout to NUL, includes Python subprocess overhead")
-    print(f"{options.n} measured launches per mode after 5 warmups each")
-    timings = {name: [] for name in MODES}
     commands = [(name, [str(EXE), *args]) for name, args in MODES.items()]
+    if options.fastfetch:
+        ff = shutil.which("fastfetch")
+        if not ff:
+            parser.error("fastfetch is missing from PATH")
+        print(subprocess.check_output([ff, "--version"], text=True).strip())
+        commands.append(("fastfetch", [ff, "--config", "none", "--pipe", "true",
+                                       "--logo", "none", "--structure",
+                                       "title:os:kernel:uptime:cpu:memory"]))
+    print(f"{EXE.name}   {EXE.stat().st_size:,} bytes")
+    print(f"Fresh process, stdout to {os.devnull}, includes Python subprocess overhead")
+    print(f"{options.n} measured launches per mode after 5 warmups each")
+    timings = {name: [] for name, _ in commands}
     with open(os.devnull, "wb") as sink:
         for i in range(5 + options.n):
             # Vary ordering between rounds to spread out scheduling noise.
@@ -37,6 +49,9 @@ def main():
     for name, values in timings.items():
         p95 = sorted(values)[(95 * len(values) - 1) // 100]
         print(f"  {name:<10} {statistics.median(values):7.3f} ms {p95:7.3f} ms")
+    if options.fastfetch:
+        ratio = statistics.median(timings["fastfetch"]) / statistics.median(timings["fast"])
+        print(f"  Essential fields, Fastfetch / asmfetch --fast median: {ratio:.2f}x")
     print("\nCollection and formatting only, plain text")
     print("Median of 7 batches, each averaging 512 fresh snapshots")
     for name in ("fast", "full"):
