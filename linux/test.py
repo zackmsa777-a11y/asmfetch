@@ -7,18 +7,27 @@ import pty
 import re
 import struct
 import subprocess
+import sys
 import termios
 import unittest
 from pathlib import Path
 
 EXE = Path(__file__).resolve().with_name("asmfetch")
+MODULE = EXE.with_suffix(".so")
 ENV = {"USER": "tester", "LOGNAME": "login", "SHELL": "/bin/demo"}
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+BUILTIN = "--builtin" in sys.argv
+if BUILTIN:
+    sys.argv.remove("--builtin")
+    COMMAND = ["bash", "--noprofile", "--norc", "-c",
+               'enable -f "$0" asmfetch && asmfetch "$@"', MODULE]
+else:
+    COMMAND = [EXE]
 
 
 def run(*args, **env):
     return subprocess.check_output(
-        [EXE, *args], env={**ENV, **env}, timeout=5, encoding="utf-8"
+        [*COMMAND, *args], env={**ENV, **env}, timeout=5, encoding="utf-8"
     )
 
 
@@ -27,7 +36,7 @@ def terminal(width, *args, **env):
     try:
         size = struct.pack("HHHH", 24, width, 0, 0)
         fcntl.ioctl(slave, termios.TIOCSWINSZ, size)
-        subprocess.run([EXE, *args], stdout=slave, env={**ENV, **env},
+        subprocess.run([*COMMAND, *args], stdout=slave, env={**ENV, **env},
                        check=True, timeout=5)
     finally:
         os.close(slave)
@@ -100,7 +109,7 @@ class LinuxTests(unittest.TestCase):
         self.assertNotRegex(fast, r"(?m)^(Host|DRM|Disk /|Battery|Shell) ")
         self.assertRegex(run("--bench"), r"full  [1-9]\d* ns/run")
         self.assertRegex(run("-f", "--bench"), r"fast  [1-9]\d* ns/run")
-        bad = subprocess.run([EXE, "--faster"], capture_output=True, timeout=5)
+        bad = subprocess.run([*COMMAND, "--faster"], capture_output=True, env=ENV, timeout=5)
         self.assertEqual(bad.returncode, 2)
         self.assertFalse(bad.stdout)
         self.assertIn(b"--help", bad.stderr)
@@ -130,6 +139,40 @@ class LinuxTests(unittest.TestCase):
         self.assertNotIn("\x9b", run(USER="\x9b31m"))
         self.assertTrue(run(USER=b"a\xed\xa0\x80").startswith("a???@"))
         self.assertNotIn("injected", run(USER="a\ninjected"))
+
+    @unittest.skipUnless(BUILTIN, "requires --builtin")
+    def test_shell_lifetime(self):
+        # Command substitution would run in a subshell and hide leaked state.
+        script = r"""
+            set -eu
+            enable -f "$0" asmfetch
+            type -t asmfetch
+            asmfetch -f --color
+            USER=second SHELL=/bin/changed asmfetch --plain
+            if asmfetch --invalid; then exit 10; else test "$?" = 2; fi
+            if asmfetch >/dev/full; then exit 11; else test "$?" = 1; fi
+            for ((i=0; i<100; i++)); do asmfetch --fast >/dev/null; done
+            asmfetch -p
+            enable -d asmfetch
+            enable -f "$0" asmfetch
+            asmfetch -v
+            enable -d asmfetch
+            echo survived
+        """
+        result = subprocess.run(
+            ["bash", "--noprofile", "--norc", "-c", script, MODULE], env=ENV,
+            capture_output=True, timeout=5, check=True, text=True,
+        )
+        self.assertTrue(result.stdout.startswith("builtin\n"))
+        styled, plain = result.stdout.split("second@", 1)
+        self.assertIn("\x1b", styled)
+        self.assertNotIn("\x1b", plain)
+        self.assertIn("Shell     changed\n", plain)
+        self.assertIn("Disk /", plain)
+        self.assertIn("tester@", plain)
+        self.assertIn("Shell     demo\n", plain)
+        self.assertIn("--help", result.stderr)
+        self.assertTrue(plain.endswith("(Bash builtin)\nsurvived\n"))
 
 
 if __name__ == "__main__":

@@ -118,11 +118,15 @@
 .endm
 
 .text
+.ifdef BASH_BUILTIN
+.include "bash.inc"
+.else
 .global _start
 _start:
     xor r14d, r14d
     lea r13, [rsp+16]
     jmp main
+.endif
 
 prefix:
     mov dl, [rsi]

@@ -32,7 +32,7 @@ jobs:
           test "$(uname -m)" = "${{ matrix.arch }}"
           ./linux/build.sh
           ./linux/asmfetch --version
-          wc -c linux/asmfetch
+          wc -c linux/asmfetch linux/asmfetch.so
 
       - name: Check ELF layout and dependencies
         run: |
@@ -46,13 +46,20 @@ jobs:
       - name: Test system readings, flags and terminal output
         run: python3 linux/test.py
 
+      - name: Test the Bash builtin and repeated calls
+        run: python3 linux/test.py --builtin
+
       - name: Package and smoke-test the archive
         run: |
           archive=asmfetch-linux-${{ matrix.arch }}.tar.gz
-          tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "$archive" LICENSE NOTICE -C linux asmfetch
+          tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "$archive" LICENSE NOTICE -C linux asmfetch asmfetch.so
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           cmp linux/asmfetch "$RUNNER_TEMP/asmfetch"
+          cmp linux/asmfetch.so "$RUNNER_TEMP/asmfetch.so"
           "$RUNNER_TEMP/asmfetch" --version
+          enable -f "$RUNNER_TEMP/asmfetch.so" asmfetch
+          asmfetch --version
+          enable -d asmfetch
           sha256sum "$archive"
 
       - name: Keep the Linux archive

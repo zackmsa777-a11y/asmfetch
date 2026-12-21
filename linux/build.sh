@@ -8,9 +8,12 @@ case "${ARCH:-$(uname -m)}" in
     *) echo 'asmfetch requires Linux on AArch64 or x86-64' >&2; exit 2 ;;
 esac
 tmp=$(mktemp -d ./build.XXXXXXXX)
-trap 'rm -f "$tmp/main.o" "$tmp/asmfetch"; rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/main.o" "$tmp/asmfetch" "$tmp/bash.o" "$tmp/asmfetch.so"; rmdir "$tmp"' EXIT
 "${CROSS_COMPILE:-}as" --fatal-warnings -o "$tmp/main.o" "$target.s"
 "${CROSS_COMPILE:-}ld" -s -static -pie --no-dynamic-linker -z noexecstack -T image.ld \
     -o "$tmp/asmfetch" "$tmp/main.o"
-mv -f "$tmp/asmfetch" ./asmfetch
-printf 'Built linux/asmfetch for %s\n' "$target"
+"${CROSS_COMPILE:-}as" --fatal-warnings --defsym BASH_BUILTIN=1 -o "$tmp/bash.o" "$target.s"
+"${CROSS_COMPILE:-}ld" -s -shared -z noexecstack -z relro -z now -z noseparate-code \
+    -o "$tmp/asmfetch.so" "$tmp/bash.o"
+mv -f "$tmp/asmfetch" "$tmp/asmfetch.so" .
+printf 'Built linux/asmfetch and linux/asmfetch.so for %s\n' "$target"

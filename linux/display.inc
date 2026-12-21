@@ -17,7 +17,7 @@ penguin4:    .asciz "       //   \\ \\     "
 penguin5:    .asciz "      (|     | )    "
 penguin6:    .asciz "     /'\\_   _/\140\\    "
 penguin7:    .asciz "     \\___)=(___/    "
-blank:       .asciz "                    "
+blank:       .asciz "                       "
 gap:         .asciz "   "
 divider:     .asciz "────────────────────"
 os_label:    .asciz "OS        "
@@ -48,10 +48,14 @@ palette:
 .endm
 .macro art picture, color
     unless LOGO, .Lnoart\@
+    .ifc \picture,blank
+    emit blank
+    .else
     ink \color
     emit \picture
     ink reset
     emit gap
+    .endif
 .Lnoart\@:
 .endm
 .macro row key, picture=blank, color=blue

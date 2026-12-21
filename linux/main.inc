@@ -15,7 +15,10 @@
 .equ ENV_NC, 2048
 
 .section .rodata
-version_msg: .asciz "asmfetch 1.2.0  /  Linux "
+version_msg: .asciz "asmfetch 1.3.0  /  Linux "
+.ifdef BASH_BUILTIN
+builtin_tag: .asciz " (Bash builtin)"
+.endif
 help_msg:
     .ascii "\nUsage  asmfetch [options]\n\n"
     .ascii "  -f, --fast      Skip device, disk, battery and shell details\n"
@@ -67,7 +70,6 @@ arch_name:    .asciz "x86_64"
 uts:         .skip 390
 .balign 8
 sysinfo:     .skip 128
-fsinfo:      .skip 128
 winsz:       .skip 8
 ts:          .skip 16
 started:     .skip 8
@@ -92,15 +94,17 @@ hours:       .skip 8
 minutes:     .skip 8
 seconds:     .skip 8
 digits:      .skip 25
-.balign 8
-affinity:    .skip 1024
 os_buf:      .skip 1025
-mem_buf:     .skip 513
-cpu_buf:     .skip 4097
 host_buf:    .skip 257
 drm_buf:     .skip 513
 bat_buf:     .skip 9
+cpu_buf:     .skip 4097
 .balign 16
+/* Each of these kernel reads is reduced to numbers before the next.
+ * The renderer then reuses this scratch space for the final report. */
+affinity:
+mem_buf:
+fsinfo:
 /* Fewer than 12 variable fields, each capped at 127 bytes. The rest are
  * fixed literals, bounded integers, and a single row of color swatches. */
 output:      .skip 8192
@@ -120,6 +124,10 @@ output:      .skip 8192
 .Lmiss\@:
 .endm
 
+.ifndef BASH_BUILTIN
+.macro nextarg
+    nextstr
+.endm
 .macro envvar key, dest
     .pushsection .rodata
 .Lenv\@: .asciz "\key="
@@ -132,6 +140,7 @@ output:      .skip 8192
     jump env_loop
 .Lnomatch\@:
 .endm
+.endif
 
 .macro read_into path, buf, limit
     addr 0, \path
@@ -160,7 +169,7 @@ output:      .skip 8192
 main:
     begin_text
 options_loop:
-    nextstr
+    nextarg
     ifzero env_loop
     option "--fast", FAST
     option "-f", FAST
@@ -178,9 +187,23 @@ options_loop:
     imm 0, 2
     callf flush
     imm 0, 2
-    sys NR_exit
+    jump finish
 
 env_loop:
+.ifdef BASH_BUILTIN
+    /* Look these up on every call, including shell-local assignments. */
+    shellvar user_var
+    keep user
+    shellvar logname_var
+    keep logname
+    shellvar shell_var
+    keep shell
+    shellvar no_color_var
+    ifzero parsed
+    loadbyte
+    ifzero parsed
+    enable ENV_NC
+.else
     nextstr
     ifzero parsed
     envvar USER, user
@@ -194,6 +217,7 @@ env_loop:
     ifzero env_loop
     enable ENV_NC
     jump env_loop
+.endif
 parsed:
     flagged HELP, show_version
     flagged VERSION, show_version
@@ -250,13 +274,21 @@ write_time:
 show_version:
     emit version_msg
     emit arch_name
+.ifdef BASH_BUILTIN
+    emit builtin_tag
+.endif
     char 10
     unless HELP, print_stdout
     emit help_msg
 print_stdout:
     imm 0, 1
     callf flush
+.ifdef BASH_BUILTIN
+    jump finish
+.else
+finish:
     sys NR_exit
+.endif
 
 snapshot:
     startfn

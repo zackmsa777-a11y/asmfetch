@@ -100,11 +100,15 @@
 .endm
 
 .text
+.ifdef BASH_BUILTIN
+.include "bash.inc"
+.else
 .global _start
 _start:
     mov x26, #0
     add x27, sp, #16                 // skip argc and argv[0]
     b main
+.endif
 
 // Compare a prefix. Return a pointer to the remainder, zero on mismatch.
 prefix:

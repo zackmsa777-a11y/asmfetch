@@ -9,6 +9,7 @@
 *.zip
 *.tar.gz
 /linux/asmfetch
+/linux/asmfetch.so
 /linux/build.*/
 /dist/
 /build/
