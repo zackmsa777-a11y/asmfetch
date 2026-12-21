@@ -1,8 +1,34 @@
 # Measuring asmfetch
 
-The two most useful timings answer different questions. For an occasional terminal command, measure the whole process. For a persistent PowerShell prompt, measure a call after the module is loaded.
+For an occasional terminal command, measure the whole process. For an interactive Bash or PowerShell session, measure the cost of loading the module and the time for later calls separately.
 
-## Linux ARM64
+## Bash on Linux ARM64
+
+Bash 5.3.9 timed full, colored reports on an Ubuntu ARM64 VM with two available CPUs. Output went to an 80-column SSH pseudo-terminal. Each mode had 101 samples. Bash recorded six decimal places in seconds. The timing includes the terminal write and excludes rendering on the client display.
+
+| Operation | Median | 95th percentile | Under 0.5 ms |
+| --- | ---: | ---: | ---: |
+| 1.3.0 loaded Bash builtin | 0.097 ms | 0.139 ms | 101/101 |
+| 1.3.0 load and first report | 0.119 ms | 0.149 ms | 101/101 |
+| 1.3.0 executable | 0.613 ms | 0.743 ms | 0/101 |
+| 1.2.0 executable | 0.607 ms | 0.738 ms | 0/101 |
+
+Process startup dominated the standalone results. The two executables had similar timings. The builtin avoids starting a process and still collects live data every time. In another 100 calls, Bash displayed `real 0m0.000s` for the loaded builtin every time. This is rounding to millisecond precision. Scheduling and terminal load can change the result.
+
+Run this in Bash from the extracted directory. The subshell keeps the timing format and the builtin local to the experiment.
+
+```bash
+(
+    TIMEFORMAT='real %6R s'
+    time { enable -f ./asmfetch.so asmfetch && asmfetch; }
+    time asmfetch
+    time ./asmfetch
+)
+```
+
+The measurements above alternated the order of the three warmed commands after one warmup each. For the load test, the shell unloaded the builtin after each report with `enable -d asmfetch`. To see the default output, omit the `TIMEFORMAT` assignment. Older Bash versions may show fewer fractional digits.
+
+## Standalone Linux ARM64 with output redirected
 
 These measurements come from an Ubuntu ARM64 virtual machine with two available CPUs. Each row includes Python subprocess overhead, startup and exit. The harness sent stdout to `/dev/null`, warmed up each command five times, then rotated the command order over 200 rounds.
 

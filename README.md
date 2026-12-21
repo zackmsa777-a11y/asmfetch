@@ -36,7 +36,18 @@ tar -xzf "$archive"
 ./asmfetch
 ```
 
-Use `./asmfetch --fast` for a shorter report. For a per-user install, run `install -Dm755 asmfetch "$HOME/.local/bin/asmfetch"` and make sure `~/.local/bin` is in your `PATH`.
+**For the fastest calls in Bash**, load the included `asmfetch.so` once per shell. From the extracted directory, run
+
+```bash
+enable -f ./asmfetch.so asmfetch
+time asmfetch
+```
+
+The builtin prints a fresh, full report without starting another process. Use `type asmfetch` to check which version is active and `enable -d asmfetch` to unload it. The module requires Bash with loadable builtins enabled. It makes no profile changes.
+
+`./asmfetch` always runs the standalone executable. It works independently of the module. For a per-user install of the executable, run `install -Dm755 asmfetch "$HOME/.local/bin/asmfetch"` and make sure `~/.local/bin` is in your `PATH`.
+
+Use `--fast` on either command for a shorter report.
 
 ```text
          .--.          dev@workstation
@@ -83,27 +94,27 @@ The module loads the same assembly engine into the current session. Keep `AsmFet
 
 ## Options
 
-| Linux or Windows CLI | PowerShell | Effect |
+| CLI or Bash builtin | PowerShell | Effect |
 | --- | --- | --- |
 | `--fast`, `-f` | `-Fast` | Show identity, OS, kernel, uptime, CPU, logical processors and memory. |
 | `--plain`, `-p` | `-Plain` | Remove the logo, color, bars and palette. |
 | `--no-logo` | `-NoLogo` | Hide the penguin or Windows mark. |
 | `--no-color` | `-NoColor` | Turn off ANSI color. |
 | `--color` | `-Color` | Request styled output even when redirected. |
-| Every launch | `-Refresh` | Reread hardware details. The Windows module also reopens the drive handle. |
+| Every call | `-Refresh` | Reread hardware details. The Windows module also reopens the drive handle. |
 | `--bench` | `-Bench` | Time 512 internal reports, excluding startup and terminal output. |
 | `--version`, `-v` | `-Version` | Print the version. |
 | `--help`, `-h` | `-Help` | List available options. |
 
 ## How fast is it?
 
-On one **Linux ARM64** VM, a full report took **0.308 ms** including startup. For the essential fields, `asmfetch --fast` took **0.279 ms** and Fastfetch 2.57.1 took **1.344 ms**. These are medians of 200 fresh processes per mode with output sent to `/dev/null`.
+On a **Linux ARM64** VM, Bash timed the full, colored report at **0.097 ms** from the loaded builtin and **0.613 ms** from the executable. Loading the module and running the first report together took **0.119 ms**. These are medians of 101 calls per mode with output going to a terminal. [See how the timings were measured](docs/benchmarks.md).
 
 On one Windows 11 x64 laptop, a full plain-text report took **0.185 ms** from the loaded module and **9.979 ms** from the standalone EXE in Windows PowerShell 5.1. These are medians from 100 calls with output captured. The initial import and first call together took 13.46 ms. [See the methodology and reproduce the measurements](docs/benchmarks.md).
 
 ## Under the hood
 
-The [Linux collector](linux/main.inc) uses `uname`, `sysinfo`, `sched_getaffinity`, `statfs` and bounded reads of OS, procfs and sysfs files. Memory usage is total minus available memory, with free memory as a fallback. Disk usage is total minus free blocks. The [x86-64](linux/x86_64.s) and [AArch64](linux/aarch64.s) entry points share a [renderer](linux/display.inc) and write the report from one buffer. Neither binary needs a dynamic loader, libc or helper processes.
+The [Linux collector](linux/main.inc) uses `uname`, `sysinfo`, `sched_getaffinity`, `statfs` and bounded reads of OS, procfs and sysfs files. Memory usage is total minus available memory, with free memory as a fallback. Disk usage is total minus free blocks. The [x86-64](linux/x86_64.s) and [AArch64](linux/aarch64.s) entry points share a [renderer](linux/display.inc) and write the report from one buffer. The standalone executable needs no dynamic loader, libc or helper processes. The optional [Bash builtin](linux/bash.inc) calls the same engine with the current shell’s arguments and variables.
 
 The [Windows collector](src/snapshot.inc) reads CPUID, Windows APIs and read-only registry values. The [renderer](src/display.inc) formats a single buffer with SSE2 and a normal console launch writes it in one operation. The 10 KiB EXE uses no C runtime or helper processes.
 
@@ -125,6 +136,7 @@ Build on Linux with GNU binutils. Python 3 is only needed for tests and benchmar
 ./linux/build.sh
 ./linux/asmfetch
 python3 linux/test.py
+python3 linux/test.py --builtin
 ```
 
 Build on Windows with Visual Studio C++ x64 tools and a Windows SDK.

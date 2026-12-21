@@ -12,11 +12,12 @@ cd asmfetch
 ./linux/build.sh
 ./linux/asmfetch --version
 python3 linux/test.py
+python3 linux/test.py --builtin
 ```
 
 To cross-assemble with a matching GNU toolchain, set both variables, for example `ARCH=aarch64 CROSS_COMPILE=aarch64-linux-gnu- ./linux/build.sh`. Run the tests on the target architecture. CI uses a native runner for each target and checks the ELF program headers, kernel readings, thread affinity, terminal widths, UTF-8 handling and archive contents.
 
-The entry files define the calling conventions and system calls. Keep option handling and layout shared in `linux/main.inc` and `linux/display.inc`. Keep addresses PC-relative and writable storage in `.bss`.
+The entry files define the calling conventions and system calls. Keep option handling and layout shared in `linux/main.inc` and `linux/display.inc`. The build assembles the same sources a second time with `BASH_BUILTIN` defined. The adapter in `linux/bash.inc` saves the caller’s registers and returns the status to Bash. Keep collector data PC-relative and reread it on each call. Test both modes whenever you change shared code.
 
 ## Build on Windows x64
 
@@ -55,6 +56,6 @@ The first suite checks the executable against local Windows readings, flags and 
 
 Keep the versions in `src/asmfetch.asm`, `src/PowerShell.cs`, `linux/main.inc` and the release notes in sync. Build and test all targets from the same commit.
 
-The Linux workflow produces one tested `.tar.gz` per architecture with the executable, `LICENSE` and `NOTICE`. On Windows, `.\tools\package.ps1` creates the executable, the verified ZIP bundle and checksums under `dist`. Collect the four downloads and generate a combined `SHA256SUMS.txt` before publishing them together.
+The Linux workflow produces one tested `.tar.gz` per architecture with `asmfetch`, `asmfetch.so`, `LICENSE` and `NOTICE`. On Windows, `.\tools\package.ps1` creates the executable, the verified ZIP bundle and checksums under `dist`. Collect the four downloads and generate a combined `SHA256SUMS.txt` before publishing them together.
 
 Contributions are distributed under the [Apache License 2.0](LICENSE).
